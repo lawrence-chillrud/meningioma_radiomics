@@ -147,7 +147,8 @@ def remove_correlated_features(
     ]
 
     # Report which pairs triggered the removal
-    if verbose: print(f"Correlation threshold : |r| > {threshold}")
+    if verbose:
+        print(f"Correlation threshold : |r| > {threshold}")
     if verbose:
         print(f"Columns dropped       : {cols_to_drop}\n")
         print("Correlated pairs that caused removal:")
@@ -161,7 +162,7 @@ def remove_correlated_features(
     surviving_numeric = [c for c in numeric_df.columns if c not in cols_to_drop]
     result = pd.concat([df[non_numeric], df[surviving_numeric]], axis=1)
 
-    if verbose: 
+    if verbose:
         print(f"Original shape : {df.shape}")
         print(f"Reduced shape  : {result.shape}")
     return result
@@ -271,7 +272,10 @@ def get_feats(
             )
         else:
             vif_table_path = (
-                Path(features_path).parent / "VIF_tables" / prediction_task / features_path.name
+                Path(features_path).parent
+                / "VIF_tables"
+                / prediction_task
+                / features_path.name
             )
         vif_table_path.parent.mkdir(parents=True, exist_ok=True)
         X = remove_correlated_features(

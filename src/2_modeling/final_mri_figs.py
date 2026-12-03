@@ -21,7 +21,7 @@ from src.utils import (
     get_feats,
     translate_feat_names,
     clean_feature_names,
-    get_segs_roi_key
+    get_segs_roi_key,
 )
 
 FONT_SIZE = 18
@@ -32,7 +32,7 @@ mpl.rcParams.update(
         "axes.labelsize": FONT_SIZE,
         "xtick.labelsize": FONT_SIZE,
         "ytick.labelsize": FONT_SIZE,
-        "legend.fontsize": FONT_SIZE, # for MethylationSubgroup tasks,
+        "legend.fontsize": FONT_SIZE,  # for MethylationSubgroup tasks,
         "figure.titlesize": FONT_SIZE,
     }
 )
@@ -43,15 +43,19 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 PRED_CSVS = {
     "Chr22q": RESULTS_DIR / "Chr22q" / "02-25-2026_17-18-03" / "testing_loop.csv",
     "Chr1p": RESULTS_DIR / "Chr1p" / "02-25-2026_17-32-30" / "testing_loop.csv",
-    "MethylationSubgroup": RESULTS_DIR / "MethylationSubgroup" / "02-24-2026_17-27-31" / "testing_loop.csv"
+    "MethylationSubgroup": RESULTS_DIR
+    / "MethylationSubgroup"
+    / "02-24-2026_17-27-31"
+    / "testing_loop.csv",
 }
 TASKS = {
-    "Chr22q": ['Intact', 'Lost', 'N/A'], 
-    "Chr1p": ['Intact', 'Lost', 'N/A'], 
-    "MethylationSubgroup": ['Merlin Intact', 'Immune Enriched', 'Hypermitotic', 'N/A']
+    "Chr22q": ["Intact", "Lost", "N/A"],
+    "Chr1p": ["Intact", "Lost", "N/A"],
+    "MethylationSubgroup": ["Merlin Intact", "Immune Enriched", "Hypermitotic", "N/A"],
 }
 SEGS_ROI_KEY = get_segs_roi_key()
 PULSE_KEY = {"CET1": "T1_POST", "DWI": "DIFFUSION", "ADC": "ADC", "FLAIR": "FLAIR"}
+
 
 def reverse_translate_feat(feat_name):
     roi, pulse = None, None
@@ -64,10 +68,12 @@ def reverse_translate_feat(feat_name):
         pulse = "T1_POST"
     return int(roi), pulse
 
+
 def get_model_prediction(subject, biomarker):
     df = pd.read_csv(PRED_CSVS[biomarker]).set_index("Subject Number")
     pred = int(df["y_pred"].loc[subject])
     return TASKS[biomarker][pred]
+
 
 def rescale_linear(array: np.ndarray, new_min: int, new_max: int):
     """Rescale an array linearly."""
@@ -75,6 +81,7 @@ def rescale_linear(array: np.ndarray, new_min: int, new_max: int):
     m = (new_max - new_min) / (maximum - minimum)
     b = new_min - m * minimum
     return m * array + b
+
 
 def make_thumbnail(
     subject,
@@ -110,11 +117,13 @@ def make_thumbnail(
             else:
                 sub_profile.append(f"{TASKS[t][int(row['MethylationSubgroup'])]}")
                 padding.append(15)
-        combined_profile = "Biomarkers: " + ", ".join(t.rjust(pad) for t, pad in zip(sub_profile, padding))
+        combined_profile = "Biomarkers: " + ", ".join(
+            t.rjust(pad) for t, pad in zip(sub_profile, padding)
+        )
         return f"{sub_id}\n{combined_profile}"
 
     LABELS_DF = pd.read_csv(METADATA_FILE)
-    LABELS_DF['sub_name'] = LABELS_DF.apply(make_sub_name, axis=1)
+    LABELS_DF["sub_name"] = LABELS_DF.apply(make_sub_name, axis=1)
     LABELS_DF = LABELS_DF.set_index("Subject Number")
 
     if not thumbnail_label:
@@ -129,8 +138,12 @@ def make_thumbnail(
             else:
                 sub_preds.append(f"{t} {get_model_prediction(subject, t)}")
                 padding.append(len(t) + 7)
-        combined_sub_preds = "Predicted: ".rjust(12) + ", ".join(t.rjust(pad) for t, pad in zip(sub_preds, padding))
-        thumbnail_label = f"{sub_name}\n{combined_sub_preds}\n{feat}: {round(feat_val, 2)}"
+        combined_sub_preds = "Predicted: ".rjust(12) + ", ".join(
+            t.rjust(pad) for t, pad in zip(sub_preds, padding)
+        )
+        thumbnail_label = (
+            f"{sub_name}\n{combined_sub_preds}\n{feat}: {round(feat_val, 2)}"
+        )
 
     # parse the pulse and roi needed
     roi, pulse = reverse_translate_feat(feat)
@@ -140,7 +153,7 @@ def make_thumbnail(
     if not slice_num:
         cancerous_pixels_per_slice = np.sum(seg, axis=(1, 2))
         slice_num = np.argmax(cancerous_pixels_per_slice)
-    
+
     seg_slice = seg[slice_num, :, :]
 
     # get the subject's corresponding mri slice for plotting
@@ -161,29 +174,54 @@ def make_thumbnail(
 
     ax.imshow(arr_with_contours)
     ax.axis("off")
-    # ax.set_xlabel(thumbnail_label) 
-    ax.text(0.5, -0.02, thumbnail_label, transform=ax.transAxes, ha="center", va="top", fontfamily="monospace")
+    # ax.set_xlabel(thumbnail_label)
+    ax.text(
+        0.5,
+        -0.02,
+        thumbnail_label,
+        transform=ax.transAxes,
+        ha="center",
+        va="top",
+        fontfamily="monospace",
+    )
     print(thumbnail_label)
     print()
 
-def make_plot(subjects, feats, slices=None, labels=None, tasks_to_care_about=TASKS.keys(), figsize=(20, 12), output_fp=None):
+
+def make_plot(
+    subjects,
+    feats,
+    slices=None,
+    labels=None,
+    tasks_to_care_about=TASKS.keys(),
+    figsize=(20, 12),
+    output_fp=None,
+):
     if not labels:
         labels = [None] * len(subjects)
     if len(feats) != len(subjects):
         feats = feats * len(subjects)
     if not slices:
         slices = [None] * len(subjects)
-    
+
     fig, axes = plt.subplots(nrows=1, ncols=len(subjects), figsize=figsize, sharey=True)
     for i, (subject, feat, s, label) in enumerate(zip(subjects, feats, slices, labels)):
-        make_thumbnail(subject, feat, s, axes[i], thumbnail_label=label, tasks_to_care_about=tasks_to_care_about)
-    
+        make_thumbnail(
+            subject,
+            feat,
+            s,
+            axes[i],
+            thumbnail_label=label,
+            tasks_to_care_about=tasks_to_care_about,
+        )
+
     plt.tight_layout()
     if output_fp:
-        fig.savefig(output_fp, dpi=600, bbox_inches='tight')
+        fig.savefig(output_fp, dpi=600, bbox_inches="tight")
     else:
         plt.show()
         plt.close()
+
 
 # %%
 current_feat = "ENH Skewness on CET1"
@@ -191,50 +229,108 @@ tasks_oi = ["Chr22q", "Chr1p", "MethylationSubgroup"]
 
 output_fp = OUTPUT_DIR / "correct" / f"{current_feat}.png"
 output_fp.parent.mkdir(parents=True, exist_ok=True)
-make_plot(subjects=[28, 76], feats=[current_feat], slices=[129, 37], output_fp=output_fp, tasks_to_care_about=tasks_oi)
+make_plot(
+    subjects=[28, 76],
+    feats=[current_feat],
+    slices=[129, 37],
+    output_fp=output_fp,
+    tasks_to_care_about=tasks_oi,
+)
 
 output_fp = OUTPUT_DIR / "erroneous" / f"{current_feat}.png"
 output_fp.parent.mkdir(parents=True, exist_ok=True)
-make_plot(subjects=[37, 47], feats=[current_feat], slices=[63, 54], output_fp=output_fp, tasks_to_care_about=tasks_oi)
+make_plot(
+    subjects=[37, 47],
+    feats=[current_feat],
+    slices=[63, 54],
+    output_fp=output_fp,
+    tasks_to_care_about=tasks_oi,
+)
 
 # %%
 current_feat = "ENH Kurtosis on DWI"
 tasks_oi = ["Chr22q", "Chr1p", "MethylationSubgroup"]
 
 output_fp = OUTPUT_DIR / "correct" / f"{current_feat}.png"
-make_plot(subjects=[58, 31], feats=[current_feat], slices=[54, 117], output_fp=output_fp, tasks_to_care_about=tasks_oi)
+make_plot(
+    subjects=[58, 31],
+    feats=[current_feat],
+    slices=[54, 117],
+    output_fp=output_fp,
+    tasks_to_care_about=tasks_oi,
+)
 
 output_fp = OUTPUT_DIR / "erroneous" / f"{current_feat}.png"
-make_plot(subjects=[34, 52], feats=[current_feat], slices=[None, 65], output_fp=output_fp, tasks_to_care_about=tasks_oi)
+make_plot(
+    subjects=[34, 52],
+    feats=[current_feat],
+    slices=[None, 65],
+    output_fp=output_fp,
+    tasks_to_care_about=tasks_oi,
+)
 
 # %%
 current_feat = "TMR ZoneEntropy on ADC"
 tasks_oi = ["Chr1p"]
 
 output_fp = OUTPUT_DIR / "correct" / f"{current_feat}.png"
-make_plot(subjects=[83, 41], feats=[current_feat], slices=[127, 73], output_fp=output_fp, tasks_to_care_about=tasks_oi)
+make_plot(
+    subjects=[83, 41],
+    feats=[current_feat],
+    slices=[127, 73],
+    output_fp=output_fp,
+    tasks_to_care_about=tasks_oi,
+)
 
 output_fp = OUTPUT_DIR / "erroneous" / f"{current_feat}.png"
-make_plot(subjects=[77, 32], feats=[current_feat], slices=[88, 104], output_fp=output_fp, tasks_to_care_about=tasks_oi)
+make_plot(
+    subjects=[77, 32],
+    feats=[current_feat],
+    slices=[88, 104],
+    output_fp=output_fp,
+    tasks_to_care_about=tasks_oi,
+)
 
 # %%
 current_feat = "ENH & RSTDFF Min on ADC"
 tasks_oi = ["MethylationSubgroup"]
 
 output_fp = OUTPUT_DIR / "correct" / f"{current_feat}.png"
-make_plot(subjects=[72, 16], feats=[current_feat], slices=[None, 82], output_fp=output_fp, tasks_to_care_about=tasks_oi)
+make_plot(
+    subjects=[72, 16],
+    feats=[current_feat],
+    slices=[None, 82],
+    output_fp=output_fp,
+    tasks_to_care_about=tasks_oi,
+)
 
 output_fp = OUTPUT_DIR / "erroneous" / f"{current_feat}.png"
-make_plot(subjects=[24, 74], feats=[current_feat], slices=[None, 144], output_fp=output_fp, tasks_to_care_about=tasks_oi)
+make_plot(
+    subjects=[24, 74],
+    feats=[current_feat],
+    slices=[None, 144],
+    output_fp=output_fp,
+    tasks_to_care_about=tasks_oi,
+)
 
 # %%
 current_feat = "ENH LeastAxisLength"
 tasks_oi = ["Chr22q", "MethylationSubgroup"]
 
 output_fp = OUTPUT_DIR / "correct" / f"{current_feat}.png"
-make_plot(subjects=[105, 73], feats=[current_feat], output_fp=output_fp, tasks_to_care_about=tasks_oi)
+make_plot(
+    subjects=[105, 73],
+    feats=[current_feat],
+    output_fp=output_fp,
+    tasks_to_care_about=tasks_oi,
+)
 
 output_fp = OUTPUT_DIR / "erroneous" / f"{current_feat}.png"
-make_plot(subjects=[52, 65], feats=[current_feat], output_fp=output_fp, tasks_to_care_about=tasks_oi)
+make_plot(
+    subjects=[52, 65],
+    feats=[current_feat],
+    output_fp=output_fp,
+    tasks_to_care_about=tasks_oi,
+)
 
 # %%

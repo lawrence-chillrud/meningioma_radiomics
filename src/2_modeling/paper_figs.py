@@ -22,7 +22,9 @@ FEATURE_SET = "collage"  # can be one of "pyradiomics" or "collage"
 EXP_DIRS = sorted(
     [d for d in (MODELING_DIR / FEATURE_SET / PREDICTION_TASK).iterdir() if d.is_dir()]
 )
-EXP_DIR = EXP_DIRS[-5]  # pyrad: -12 for MethylationSubgroup, -8 for Chr1p, -3 for Chr22q, collage: -5 for Chr1p, else -8
+EXP_DIR = EXP_DIRS[
+    -5
+]  # pyrad: -12 for MethylationSubgroup, -8 for Chr1p, -3 for Chr22q, collage: -5 for Chr1p, else -8
 OUTPUT_DIR = Path(f"data/paper_figs/{FEATURE_SET}_{PREDICTION_TASK}")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -81,8 +83,10 @@ print(test_metrics.T)
 print()
 print("Formatted test metrics:")
 
+
 def metric_mean(value):
     return float(str(value).split()[0])
+
 
 for n in [
     "AUC" if PREDICTION_TASK != "MethylationSubgroup" else "Macro AUC",
@@ -167,6 +171,7 @@ df_val_summary_agg["ci_low"] = df_val_summary_agg[
 df_val_summary_agg["ci_high"] = df_val_summary_agg[
     "mean_loss"
 ] + 1.96 * df_val_summary_agg["std_loss"] / np.sqrt(df_val_summary_agg["n"])
+
 
 class HandlerLineMarkerPatch(HandlerBase):
     """Custom handler to draw line + marker + patch in one legend entry."""
@@ -279,7 +284,9 @@ print(
 if FEATURE_SET == "collage":
     # Collage cross-val plot (only one test index for the below... needs to be adapted for all test idxs)
     val_summary = (
-        val_loop.groupby(["test_idx", "win_size", "bin_size"])[["train_loss", "val_loss"]]
+        val_loop.groupby(["test_idx", "win_size", "bin_size"])[
+            ["train_loss", "val_loss"]
+        ]
         .mean()
         .reset_index()
     )
@@ -287,7 +294,9 @@ if FEATURE_SET == "collage":
         columns={"train_loss": "Training", "val_loss": "Validation"}
     )
     val_summary_long = val_summary.melt(
-        id_vars=["test_idx", "win_size", "bin_size"], var_name="Dataset split", value_name="loss"
+        id_vars=["test_idx", "win_size", "bin_size"],
+        var_name="Dataset split",
+        value_name="loss",
     )
 
     collage_stats = (
@@ -306,9 +315,9 @@ if FEATURE_SET == "collage":
         # annot=np.array(collage_stats["loss"]).reshape(4, 4),
         # annot=np.array(collage_stats["lambda_i"]).reshape(4, 4),
         cmap="viridis_r",
-        cbar_kws={'label': 'Mean validation loss'},
+        cbar_kws={"label": "Mean validation loss"},
         annot=True,
-        fmt=".2f"
+        fmt=".2f",
     )
     plt.xlabel("CoLlAGe bin size (v)")
     plt.ylabel("CoLlAGe neighborhood size (M)")
@@ -354,18 +363,22 @@ for n in [
         else "Macro Precision"
     ),
     "Binary F1" if PREDICTION_TASK != "MethylationSubgroup" else "Macro F1",
-    "MCC"
+    "MCC",
 ]:
     print(f"\t{n}: {metrics[n]}")
 
-youden_names = ["Youden's J"] if PREDICTION_TASK != "MethylationSubgroup" else ["Youden's J (MI)", "Youden's J (IE)", "Youden's J (HM)"]
+youden_names = (
+    ["Youden's J"]
+    if PREDICTION_TASK != "MethylationSubgroup"
+    else ["Youden's J (MI)", "Youden's J (IE)", "Youden's J (HM)"]
+)
 for n in youden_names:
     print(f"\t{n}: {metrics[n]}")
 
 you = 0
 for n in youden_names:
     you += metric_mean(metrics[n])
-print("\tYouden's J Average: ", round(you/len(youden_names), 3))
+print("\tYouden's J Average: ", round(you / len(youden_names), 3))
 
 for c in coefs:
     print(f"BEGINNING PLOTS FOR: {c}")
@@ -384,8 +397,16 @@ for c in coefs:
     plot_heatmap(most_robust_feats_df.filter(like="Test fold"))
 
     # Boxplots
-    protective_label = f"Protective for {c} intact" if c.startswith('C') else f"Predicts NON-{c.replace('Hypermetabolic', 'Hypermitotic')}"
-    risk_label = f"Increased risk of {c} lost" if c.startswith('C') else f"Predicts {c.replace('Hypermetabolic', 'Hypermitotic')}"
+    protective_label = (
+        f"Protective for {c} intact"
+        if c.startswith("C")
+        else f"Predicts NON-{c.replace('Hypermetabolic', 'Hypermitotic')}"
+    )
+    risk_label = (
+        f"Increased risk of {c} lost"
+        if c.startswith("C")
+        else f"Predicts {c.replace('Hypermetabolic', 'Hypermitotic')}"
+    )
     plot_coef_boxplot3(
         most_robust_feats_df.filter(like="Test fold").T,
         most_robust_feats_df["Prop Var Exp"],

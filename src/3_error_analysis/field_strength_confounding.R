@@ -1,7 +1,7 @@
 library(tidyverse)
 library(here)
 
-df <- read_csv(here('src', '3_error_analysis', 'meningioma_cohort_imaging_metadata_final_103subs.csv')) |> 
+df <- read_csv(here('src', '3_error_analysis', 'meningioma_cohort_imaging_metadata_final_103subs.csv')) |>
   mutate(
     MagneticFieldStrength = as.factor(round(MagneticFieldStrength, 1)),
     Chr22q = as.factor(Chr22q |> recode_values(0 ~ "Intact", 1 ~ "Lost")),
@@ -10,7 +10,7 @@ df <- read_csv(here('src', '3_error_analysis', 'meningioma_cohort_imaging_metada
   )
 
 plot_confounding <- function(outcome) {
-  df |> 
+  df |>
     group_by(`Pulse Sequence`, MagneticFieldStrength, !!sym(outcome)) |>
     count() |>
     na.omit() |>
@@ -18,7 +18,7 @@ plot_confounding <- function(outcome) {
     geom_bar(stat='identity') +
     facet_grid(`Pulse Sequence`~MagneticFieldStrength) +
     theme_classic() +
-    ylab("Count") + 
+    ylab("Count") +
     theme(axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1))
 }
 

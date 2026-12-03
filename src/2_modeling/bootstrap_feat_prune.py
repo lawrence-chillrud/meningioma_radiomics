@@ -10,7 +10,13 @@ import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 import matplotlib as mpl
 from tqdm import tqdm
-from src.utils import PYRAD_FILE, LABELS_FILE, MODELING_DIR, clean_feature_names, get_feats
+from src.utils import (
+    PYRAD_FILE,
+    LABELS_FILE,
+    MODELING_DIR,
+    clean_feature_names,
+    get_feats,
+)
 from src.utils.get_feats import remove_correlated_features
 from src.utils.plotting import translate_feat_names
 
@@ -35,6 +41,7 @@ mpl.rcParams.update(
         "figure.titlesize": FONT_SIZE,
     }
 )
+
 
 def load_feats(
     prediction_task=PREDICTION_TASK,
@@ -123,7 +130,9 @@ def bootstrap_stability(
     set_sizes = []
 
     for b in tqdm(
-        range(len(val_test_samples)), desc="Bootstrap iteration", total=len(val_test_samples)
+        range(len(val_test_samples)),
+        desc="Bootstrap iteration",
+        total=len(val_test_samples),
     ):
         val_idx, test_idx = val_test_samples[b]
 
@@ -140,7 +149,7 @@ def bootstrap_stability(
         set_sizes.append(len(kept))
         if b == 999:
             break
-    
+
     retention_freq = retained_matrix.mean(axis=1).sort_values(ascending=False)
 
     return {
@@ -265,6 +274,7 @@ def plot_stability_results(
     fig.suptitle("Bootstrap Stability Analysis — Feature Pruning", fontsize=14, y=1.01)
     return fig
 
+
 def run_stability_analysis(
     X: pd.DataFrame,
     tau: float,
@@ -315,6 +325,7 @@ def run_stability_analysis(
         print(f"\nFigure saved to {save_path}")
 
     return results, fig
+
 
 # %%
 # ---------------------------------------------------------------------------

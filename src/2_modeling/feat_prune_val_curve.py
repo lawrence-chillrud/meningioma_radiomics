@@ -33,10 +33,11 @@ mpl.rcParams.update(
         "axes.labelsize": FONT_SIZE,
         "xtick.labelsize": FONT_SIZE,
         "ytick.labelsize": FONT_SIZE,
-        "legend.fontsize": FONT_SIZE - 4, # for MethylationSubgroup tasks,
+        "legend.fontsize": FONT_SIZE - 4,  # for MethylationSubgroup tasks,
         "figure.titlesize": FONT_SIZE,
     }
 )
+
 
 class HandlerLineMarkerPatch(HandlerBase):
     """Custom handler to draw line + marker + patch in one legend entry."""
@@ -75,6 +76,7 @@ class HandlerLineMarkerPatch(HandlerBase):
             linestyle="",
         )
         return [patch, line, marker]
+
 
 dirs_to_plot = [EXP_DIRS[i] for i in range(-8, 0)]
 
@@ -181,9 +183,9 @@ ax.legend(
 plt.show()
 plt.close()
 
-df_to_plot = pd.DataFrame({
-    "mean": means, "std": stds, "corr": corr_feats_threshs
-    }).sort_values(by=["corr"])
+df_to_plot = pd.DataFrame(
+    {"mean": means, "std": stds, "corr": corr_feats_threshs}
+).sort_values(by=["corr"])
 
 fig, ax = plt.subplots()
 

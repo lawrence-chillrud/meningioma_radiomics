@@ -13,11 +13,7 @@ import matplotlib as mpl
 from ipywidgets import interact
 from skimage.measure import label
 
-from src.utils import (
-    get_mris,
-    get_segs,
-    get_segs_roi_key
-)
+from src.utils import get_mris, get_segs, get_segs_roi_key
 
 FONT_SIZE = 14
 mpl.rcParams.update(
@@ -32,6 +28,7 @@ mpl.rcParams.update(
     }
 )
 
+
 def rescale_linear(array: np.ndarray, new_min: int, new_max: int):
     """Rescale an array linearly."""
     minimum, maximum = np.min(array), np.max(array)
@@ -39,7 +36,10 @@ def rescale_linear(array: np.ndarray, new_min: int, new_max: int):
     b = new_min - m * minimum
     return m * array + b
 
-def pyradiomics_bin(arr: np.ndarray, mask: np.ndarray, bin_width: float = 25) -> np.ndarray:
+
+def pyradiomics_bin(
+    arr: np.ndarray, mask: np.ndarray, bin_width: float = 25
+) -> np.ndarray:
     """Discretize arr within mask using fixed bin width, matching PyRadiomics."""
     masked_vals = arr[mask.astype(bool)]
     low = masked_vals.min() - (masked_vals.min() % bin_width)
@@ -48,6 +48,7 @@ def pyradiomics_bin(arr: np.ndarray, mask: np.ndarray, bin_width: float = 25) ->
     quantized = np.zeros_like(arr, dtype=int)
     quantized[mask.astype(bool)] = np.digitize(masked_vals, bin_edges)
     return quantized
+
 
 def glszm(arr: np.ndarray, mask: np.ndarray, bin_width: float = 25) -> np.ndarray:
     """
@@ -59,7 +60,9 @@ def glszm(arr: np.ndarray, mask: np.ndarray, bin_width: float = 25) -> np.ndarra
 
     quantized = pyradiomics_bin(arr, mask, bin_width)
 
-    Ng = quantized[mask.astype(bool)].max()  # actual number of gray levels after binning
+    Ng = quantized[
+        mask.astype(bool)
+    ].max()  # actual number of gray levels after binning
     Ns = mask.sum()
 
     matrix = np.zeros((Ng, Ns), dtype=int)
@@ -76,8 +79,9 @@ def glszm(arr: np.ndarray, mask: np.ndarray, bin_width: float = 25) -> np.ndarra
             if size <= Ns:
                 matrix[g - 1, size - 1] += 1
 
-    matrix = matrix[:, :matrix.any(axis=0).nonzero()[0][-1] + 1]
+    matrix = matrix[:, : matrix.any(axis=0).nonzero()[0][-1] + 1]
     return matrix
+
 
 def zone_entropy(arr: np.ndarray, mask: np.ndarray) -> float:
     """
@@ -86,11 +90,12 @@ def zone_entropy(arr: np.ndarray, mask: np.ndarray) -> float:
     eps = np.spacing(1)
 
     P = glszm(arr, mask)
-    Nz = P.sum()               # total number of zones
-    p = P / Nz                 # normalize
+    Nz = P.sum()  # total number of zones
+    p = P / Nz  # normalize
 
     ze = -np.sum(p * np.log2(p + eps))
     return ze
+
 
 def skewness(arr: np.ndarray) -> float:
     """
@@ -100,12 +105,13 @@ def skewness(arr: np.ndarray) -> float:
     n = arr.size
     mean = arr.mean()
     std = arr.std()
-    return (1/n) * np.sum(((arr - mean) / std) ** 3)
+    return (1 / n) * np.sum(((arr - mean) / std) ** 3)
+
 
 def kurtosis(arr: np.ndarray, excess: bool = False) -> float:
     """
     Calculates kurtosis.
-    
+
     Parameters
     ----------
     excess : bool
@@ -113,18 +119,22 @@ def kurtosis(arr: np.ndarray, excess: bool = False) -> float:
         where a normal distribution has kurtosis=0.
         If False, returns Pearson's kurtosis, where a normal distribution
         has kurtosis=3.
-    
+
     Equivalent to scipy.stats.kurtosis(arr, bias=True, fisher=excess).
     """
     n = arr.size
     mean = arr.mean()
     std = arr.std()
-    k = (1/n) * np.sum(((arr - mean) / std) ** 4)
+    k = (1 / n) * np.sum(((arr - mean) / std) ** 4)
     return k - 3 if excess else k
+
 
 SEGS_ROI_KEY = get_segs_roi_key()
 
-def explore_3D_array_with_mask_contour(subject, pulse, roi, reorient="IAR", thickness: int = 1):
+
+def explore_3D_array_with_mask_contour(
+    subject, pulse, roi, reorient="IAR", thickness: int = 1
+):
     arr = image_read(
         str(get_mris(subject, pulses=pulse)[pulse]), reorient=reorient
     ).numpy()
@@ -140,7 +150,7 @@ def explore_3D_array_with_mask_contour(subject, pulse, roi, reorient="IAR", thic
             zes.append(zone_entropy(arr[s, :, :], mask[s, :, :]))
         else:
             zes.append(np.nan)
-        
+
         arr_flat = arr[s, :, :].flatten()
         mask_flat = mask[s, :, :].flatten()
         cur_vals = arr_flat[mask_flat == 1]
@@ -163,18 +173,26 @@ def explore_3D_array_with_mask_contour(subject, pulse, roi, reorient="IAR", thic
         title1 = f"Subject {subject} on {pulse}"
         title2 = f"Contours identify {SEGS_ROI_KEY[roi].upper()}"
         if mins[SLICE] != None:
-            title3 = f"ROI Min={mins[SLICE]:.2f}, Skewness={skewnesses[SLICE]}, Kurtosis={kurtoses[SLICE]}, Zone Entropy={zes[SLICE]:.2f}".ljust(50)
+            title3 = f"ROI Min={mins[SLICE]:.2f}, Skewness={skewnesses[SLICE]}, Kurtosis={kurtoses[SLICE]}, Zone Entropy={zes[SLICE]:.2f}".ljust(
+                50
+            )
         else:
-            title3 = f"ROI Min={mins[SLICE]}, Skewness={skewnesses[SLICE]}, Kurtosis={kurtoses[SLICE]}, Zone Entropy={zes[SLICE]}".ljust(50)
+            title3 = f"ROI Min={mins[SLICE]}, Skewness={skewnesses[SLICE]}, Kurtosis={kurtoses[SLICE]}, Zone Entropy={zes[SLICE]}".ljust(
+                50
+            )
         title = f"{title1}\n{title2}\n{title3}"
 
         arr_rgb = cv2.cvtColor(_arr[SLICE, :, :], cv2.COLOR_GRAY2RGB)
-        contours, _ = cv2.findContours(_mask[SLICE, :, :], cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
-        arr_with_contours = cv2.drawContours(arr_rgb, contours, -1, (0, 1, 0), thickness)
+        contours, _ = cv2.findContours(
+            _mask[SLICE, :, :], cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE
+        )
+        arr_with_contours = cv2.drawContours(
+            arr_rgb, contours, -1, (0, 1, 0), thickness
+        )
 
         fig, ax = plt.subplots(figsize=(7, 7))
-        im = ax.imshow(arr_with_contours, vmin=0, vmax=1, cmap='gray')
-        ax.axis('off')
+        im = ax.imshow(arr_with_contours, vmin=0, vmax=1, cmap="gray")
+        ax.axis("off")
         ax.set_title(title, fontfamily="monospace")
 
         cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
@@ -185,8 +203,12 @@ def explore_3D_array_with_mask_contour(subject, pulse, roi, reorient="IAR", thic
 
     interact(fn, SLICE=(0, arr.shape[0] - 1))
     return arr, mask, mins, skewnesses, kurtoses, zes
+
+
 # %%
-mri, seg, mins, skewnesses, kurtoses, zone_entropies = explore_3D_array_with_mask_contour(83, "ADC", 22)
+mri, seg, mins, skewnesses, kurtoses, zone_entropies = (
+    explore_3D_array_with_mask_contour(83, "ADC", 22)
+)
 print("MIN VAL:")
 print(f"\tMax at slice #: {np.nanargmax(mins)}")
 print(f"\tMin at slice #: {np.nanargmin(mins)}")
@@ -204,4 +226,3 @@ print(f"\tMax at slice #: {np.nanargmax(zone_entropies)}")
 print(f"\tMin at slice #: {np.nanargmin(zone_entropies)}")
 
 # %%
-

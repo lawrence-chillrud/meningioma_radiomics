@@ -34,7 +34,7 @@ mpl.rcParams.update(
         "axes.labelsize": FONT_SIZE,
         "xtick.labelsize": FONT_SIZE,
         "ytick.labelsize": FONT_SIZE,
-        "legend.fontsize": FONT_SIZE - 2, # for MethylationSubgroup tasks,
+        "legend.fontsize": FONT_SIZE - 2,  # for MethylationSubgroup tasks,
         "figure.titlesize": FONT_SIZE,
         "figure.dpi": 600,
         "savefig.dpi": 600,
@@ -198,10 +198,14 @@ def _bootstrap_binary_metric_table(y_true, probs, n_boot=10_000, random_state=0)
         )
         metric_samples["Youden's J"].append(np.max(tpr_b - fpr_b))
 
-    return {name: _format_bootstrap_ci(samples) for name, samples in metric_samples.items()}
+    return {
+        name: _format_bootstrap_ci(samples) for name, samples in metric_samples.items()
+    }
 
 
-def _bootstrap_multiclass_metric_table(y_true, probs, class_ids, n_boot=10_000, random_state=0):
+def _bootstrap_multiclass_metric_table(
+    y_true, probs, class_ids, n_boot=10_000, random_state=0
+):
     y_true = np.asarray(y_true)
     probs = np.asarray(probs)
     y_true_bin = label_binarize(y_true, classes=np.arange(probs.shape[1]))
@@ -303,7 +307,9 @@ def _bootstrap_multiclass_metric_table(y_true, probs, class_ids, n_boot=10_000, 
             jaccard_score(y_true_b, y_pred_b, average="weighted", zero_division=0)
         )
 
-    return {name: _format_bootstrap_ci(samples) for name, samples in metric_samples.items()}
+    return {
+        name: _format_bootstrap_ci(samples) for name, samples in metric_samples.items()
+    }
 
 
 def plot_confusion_matrix(y_true, y_pred, class_ids, plot=False, save_path=None):
@@ -425,7 +431,8 @@ def plot_bootstrap_roc(
         )
         # ── star marker at the optimal operating point ──────────────────
         ax.scatter(
-            opt_fpr, opt_tpr,
+            opt_fpr,
+            opt_tpr,
             marker="*",
             s=200,
             color="black",
@@ -595,13 +602,14 @@ def plot_multiclass_bootstrap_roc(
         youden_js.append(j_scores[opt_idx])
         op_points.append((fpr_c[opt_idx], tpr_c[opt_idx]))
 
-        line, = ax.plot(fpr_c, tpr_c, lw=2, label=auc_label)
+        (line,) = ax.plot(fpr_c, tpr_c, lw=2, label=auc_label)
         colour = line.get_color()
         ax.fill_between(fpr_grid, lower_band, upper_band, alpha=0.25, color=colour)
 
         # Star at the operating point, coloured to match the curve
         ax.scatter(
-            fpr_c[opt_idx], tpr_c[opt_idx],
+            fpr_c[opt_idx],
+            tpr_c[opt_idx],
             marker="*",
             s=200,
             color=colour,
@@ -813,14 +821,14 @@ def plot_coef_boxplot2(
 
 
 def plot_coef_boxplot3(
-    data_coef, 
-    data_var, 
-    adaptive_legend=False, 
-    print_nums=True, 
-    figsize=(15, 6), 
+    data_coef,
+    data_var,
+    adaptive_legend=False,
+    print_nums=True,
+    figsize=(15, 6),
     alpha=0.05,
-    protective_label = "Protective (negative)",
-    risk_label = "Increased risk (positive)",
+    protective_label="Protective (negative)",
+    risk_label="Increased risk (positive)",
     save_path=None,
 ):
     data_orig = data_var.values * 100
@@ -848,9 +856,12 @@ def plot_coef_boxplot3(
     abs_ci_low = abs_means - t_crit * se
     abs_ci_high = abs_means + t_crit * se
 
-    for i, (m, lo, hi, color) in enumerate(zip(abs_means, abs_ci_low, abs_ci_high, colors)):
+    for i, (m, lo, hi, color) in enumerate(
+        zip(abs_means, abs_ci_low, abs_ci_high, colors)
+    ):
         axes[0].errorbar(
-            x=m, y=i,
+            x=m,
+            y=i,
             xerr=[[m - lo], [hi - m]],
             fmt="o",
             color=color,
@@ -869,7 +880,9 @@ def plot_coef_boxplot3(
     ci_pct = (1 - alpha) * 100
     ci_str = f"{ci_pct:.0f}" if ci_pct == int(ci_pct) else f"{ci_pct:.2f}".rstrip("0")
     p_str = f"{alpha:.4f}".rstrip("0").rstrip(".")
-    axes[0].set_xlabel(f"Absolute β Estimate ({ci_str}% CI about the mean, p < {p_str})")
+    axes[0].set_xlabel(
+        f"Absolute β Estimate ({ci_str}% CI about the mean, p < {p_str})"
+    )
     axes[0].invert_yaxis()
 
     # Legend for color meaning
@@ -910,6 +923,7 @@ def plot_coef_boxplot3(
         fig.savefig(save_path, bbox_inches="tight", dpi=600)
     plt.show()
     plt.close()
+
 
 def plot_corr_matrix(
     data, custom_labels=True, annot=False, cbar_pos=(0.02, 0.52, 0.05, 0.18)
